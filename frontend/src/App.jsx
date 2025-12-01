@@ -4,8 +4,6 @@ import './App.css'
 function App() {
   // Keep track of what the user types into the email box
   const [email, setEmail] = useState('sandro@gamil.com')
-  // Let the user choose a username on signup
-  const [username, setUsername] = useState('')
   // Keep track of the password text so we can pretend to submit it
   const [password, setPassword] = useState('1234')
   // Store validation error messages for the login fields
@@ -20,21 +18,87 @@ function App() {
   const [q2, setQ2] = useState('')
   const [q3, setQ3] = useState('')
   const [q4, setQ4] = useState('')
+  // Track dark/light mode
+  const [theme, setTheme] = useState('dark')
+  // Track accent color theme
+  const [accentTheme, setAccentTheme] = useState('default')
+  // Track font style choice
+  const [fontStyle, setFontStyle] = useState('default')
+  // Track background phase based on time of day
+  const [bgPhase, setBgPhase] = useState('morning')
   // Track which page of the dashboard is open (Home vs Profile)
   const [activePage, setActivePage] = useState('home')
   // Store how much money has been saved toward the main monthly task
   const [taskProgress, setTaskProgress] = useState({ saved: 3500, target: 10000 })
   // Allow users to create their own custom monthly widgets
   const [extraGoals, setExtraGoals] = useState([])
-  // Track the state of each daily subtask
+  // Track the state of each daily subtask, including a simple priority tag and rating
   const [subtasks, setSubtasks] = useState([
-    { id: 'steps', label: 'Take 10,000 steps', emoji: '👟', done: false },
-    { id: 'water', label: 'Drink 1 liter of water', emoji: '💧', done: false },
-    { id: 'reading', label: 'Read a book for an hour', emoji: '📖', done: false },
-    { id: 'gym', label: 'Do daily gym workout', emoji: '🏋️', done: false },
+    {
+      id: 'steps',
+      label: 'Take 10,000 steps',
+      emoji: '👟',
+      done: false,
+      priority: 'medium',
+      rating: 4,
+      recurring: true,
+    },
+    {
+      id: 'water',
+      label: 'Drink 1 liter of water',
+      emoji: '💧',
+      done: false,
+      priority: 'low',
+      rating: 3,
+      recurring: true,
+    },
+    {
+      id: 'reading',
+      label: 'Read a book for an hour',
+      emoji: '📖',
+      done: false,
+      priority: 'medium',
+      rating: 4,
+      recurring: false,
+    },
+    {
+      id: 'gym',
+      label: 'Do daily gym workout',
+      emoji: '🏋️',
+      done: false,
+      priority: 'high',
+      rating: 5,
+      recurring: true,
+    },
   ])
   // Simple text for adding a brand new subtask
   const [newSubtaskLabel, setNewSubtaskLabel] = useState('')
+  // Priority choice for new subtasks
+  const [newSubtaskPriority, setNewSubtaskPriority] = useState('medium')
+  // Rating choice for new subtasks (1–5)
+  const [newSubtaskRating, setNewSubtaskRating] = useState(3)
+  // Emoji choice for new subtasks
+  const subtaskEmojis = [
+    '⭐',
+    '✅',
+    '🔥',
+    '💧',
+    '👟',
+    '📚',
+    '🧠',
+    '🎵',
+    '🌙',
+    '🍀',
+  ]
+  const [selectedSubtaskEmoji, setSelectedSubtaskEmoji] = useState('⭐')
+  // Filter for which subtasks to show (by priority)
+  const [subtaskFilter, setSubtaskFilter] = useState('all')
+  // Whether the subtask filters row is visible
+  const [showSubtaskFilters, setShowSubtaskFilters] = useState(false)
+  // Filter for minimum rating (1–5, or "all")
+  const [ratingFilter, setRatingFilter] = useState('all')
+  // Search text to quickly find subtasks by name
+  const [subtaskSearch, setSubtaskSearch] = useState('')
   // Manage the modal that updates progress values
   const [progressModal, setProgressModal] = useState({
     open: false,
@@ -73,13 +137,104 @@ function App() {
   const [profileStats, setProfileStats] = useState({
     streak: 0,
     focusDays: 0,
-    completionRate: 0,
+    totalCompleted: 0,
   })
   // Previously completed wins to display on the profile page (loaded from backend)
   const [completedTasks, setCompletedTasks] = useState([])
   // Whether to show the onboarding overlay
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [onboardingError, setOnboardingError] = useState('')
+  // Quick confetti animation when a task is completed
+  const [showConfetti, setShowConfetti] = useState(false)
+  // Track which subtask is currently being dragged for reordering
+  const [draggedSubtaskId, setDraggedSubtaskId] = useState(null)
+  // Simple calendar plan: which tasks are planned for which day index (0–6)
+  const [calendarPlan, setCalendarPlan] = useState({
+    0: [],
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+    5: [],
+    6: [],
+  })
+  const [draggedForCalendar, setDraggedForCalendar] = useState(null)
+  // Mini-challenge: complete N subtasks today
+  const [challengeDate, setChallengeDate] = useState(null)
+  const [challengeCount, setChallengeCount] = useState(0)
+  const challengeTarget = 5
+  // Fold/unfold sections on the profile page
+  const [showCompleted, setShowCompleted] = useState(true)
+  const [showLeaderboard, setShowLeaderboard] = useState(true)
+
+  // Auto-reset recurring subtasks each calendar day
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10)
+
+    setSubtasks((current) =>
+      current.map((task) => {
+        if (!task.recurring) return task
+        if (task.lastCompletedOn === today) return task
+        return { ...task, done: false }
+      })
+    )
+
+    // Reset the mini-challenge counter at the start of each new day
+    setChallengeDate((prev) => {
+      if (prev !== today) {
+        setChallengeCount(0)
+      }
+      return today
+    })
+  }, [])
+  // Profile editing state
+  const [profileNameInput, setProfileNameInput] = useState('')
+  const [profileMessage, setProfileMessage] = useState('')
+  // Avatar selection
+  const avatarChoices = ['😀', '🎯', '💪', '📚', '🧠', '🌟', '🚀', '🌈', '🐱', '🐉']
+
+  // Apply theme to document root so CSS can react
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
+
+  // Apply accent theme to document root
+  useEffect(() => {
+    document.documentElement.setAttribute('data-accent', accentTheme)
+  }, [accentTheme])
+
+  // Apply font style choice to document root
+  useEffect(() => {
+    document.documentElement.setAttribute('data-font', fontStyle)
+  }, [fontStyle])
+
+  // Update background phase (morning / afternoon / evening) over time
+  useEffect(() => {
+    const updatePhase = () => {
+      const hour = new Date().getHours()
+      let phase = 'morning'
+      if (hour >= 12 && hour < 18) {
+        phase = 'afternoon'
+      } else if (hour >= 18 || hour < 5) {
+        phase = 'evening'
+      }
+      setBgPhase(phase)
+      document.documentElement.setAttribute('data-bg', phase)
+    }
+
+    updatePhase()
+    const id = setInterval(updatePhase, 60_000)
+    return () => clearInterval(id)
+  }, [])
+
+  // Keep the profile editing input in sync with the current user
+  useEffect(() => {
+    if (currentUser?.username) {
+      setProfileNameInput(currentUser.username)
+    } else {
+      setProfileNameInput('')
+    }
+  }, [currentUser])
 
   // This runs when the user presses "Log In"
   const handleLogin = async (event) => {
@@ -142,11 +297,10 @@ function App() {
     setPasswordError('')
 
     try {
-      // Use the username the user typed. If empty, fall back to a simple one from the email.
+      // Create a simple username automatically from the email (part before "@")
       const baseFromEmail = email.split('@')[0] || 'user'
-      const fallback =
+      const finalUsername =
         baseFromEmail.charAt(0).toUpperCase() + baseFromEmail.slice(1)
-      const finalUsername = username.trim() || fallback
 
       const response = await fetch('http://localhost:3000/auth/signup', {
         method: 'POST',
@@ -199,7 +353,6 @@ function App() {
     setIsLoggedIn(false)
     setActivePage('home')
     setCurrentUser(null)
-    setUsername('')
     setQ1('')
     setQ2('')
     setQ3('')
@@ -207,32 +360,73 @@ function App() {
     setPassword('')
   }
 
-  // Flip the "done" value for a subtask when its checkbox is clicked
-  const handleSubtaskToggle = (id) => {
-    const previous = subtasks.find((task) => task.id === id)
+  // When a subtask checkbox is clicked, mark it as completed
+  // and send it to the backend. Completed tasks are hidden from the list.
+  const handleSubtaskComplete = (id) => {
+    const task = subtasks.find((t) => t.id === id)
+    if (!task) return
+
+    const today = new Date().toISOString().slice(0, 10)
 
     setSubtasks((current) =>
-      current.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task
+      current.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              done: true,
+              lastCompletedOn: today,
+            }
+          : t
       )
     )
 
-    // If the task was not done before, and the user is logged in,
-    // record the completion in the backend.
-    if (previous && !previous.done && currentUser?.email) {
+    // Count towards today&apos;s mini-challenge
+    setChallengeDate((prev) => prev || today)
+    setChallengeCount((count) => count + 1)
+
+    if (currentUser?.email) {
       fetch('http://localhost:3000/auth/subtasks/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: currentUser.email, label: previous.label }),
+        body: JSON.stringify({ email: currentUser.email, label: task.label }),
       }).catch(() => {
         // For now we silently ignore errors and keep the UI responsive.
       })
     }
+
+    setShowConfetti(true)
+    setTimeout(() => setShowConfetti(false), 1200)
   }
 
   // Remove a subtask completely
   const handleSubtaskRemove = (id) => {
     setSubtasks((current) => current.filter((task) => task.id !== id))
+  }
+
+  // Allow subtasks to be reordered with simple drag-and-drop
+  const handleSubtaskDragStart = (id) => {
+    setDraggedSubtaskId(id)
+  }
+
+  const handleSubtaskDragOver = (event) => {
+    event.preventDefault()
+  }
+
+  const handleSubtaskDrop = (targetId) => {
+    if (!draggedSubtaskId || draggedSubtaskId === targetId) return
+
+    setSubtasks((current) => {
+      const currentIndex = current.findIndex((t) => t.id === draggedSubtaskId)
+      const targetIndex = current.findIndex((t) => t.id === targetId)
+      if (currentIndex === -1 || targetIndex === -1) return current
+
+      const updated = [...current]
+      const [moved] = updated.splice(currentIndex, 1)
+      updated.splice(targetIndex, 0, moved)
+      return updated
+    })
+
+    setDraggedSubtaskId(null)
   }
 
   // Add a new subtask with a simple default emoji
@@ -246,12 +440,35 @@ function App() {
       {
         id: crypto.randomUUID(),
         label,
-        emoji: '⭐',
+        emoji: selectedSubtaskEmoji,
         done: false,
+        priority: newSubtaskPriority,
+        rating: newSubtaskRating,
+        recurring: false,
       },
     ])
     setNewSubtaskLabel('')
+    setNewSubtaskRating(3)
   }
+
+  // Decide which subtasks to show based on the current filters and search.
+  // Completed tasks are hidden from this list.
+  const visibleSubtasks = subtasks.filter((task) => {
+    if (task.done) return false
+    const matchesPriority =
+      subtaskFilter === 'all' ? true : task.priority === subtaskFilter
+
+    const matchesRating =
+      ratingFilter === 'all'
+        ? true
+        : Number(task.rating || 0) >= Number(ratingFilter)
+
+    const query = subtaskSearch.trim().toLowerCase()
+    const matchesSearch =
+      query === '' ? true : task.label.toLowerCase().includes(query)
+
+    return matchesPriority && matchesRating && matchesSearch
+  })
 
   // Calculate how full the progress bar should be (capped at 100%)
   const progressPercent = Math.min(
@@ -360,7 +577,7 @@ function App() {
         setProfileStats({
           streak: data.streak,
           focusDays: data.totalDays,
-          completionRate: data.totalCompleted,
+          totalCompleted: data.totalCompleted,
         })
 
         setCompletedTasks(
@@ -410,6 +627,71 @@ function App() {
       suggestedTasks.push('Schedule a 30 minute deep-focus session')
     } else if (answers.q2 === 'More than 60 minutes') {
       suggestedTasks.push('Block out a 60 minute no-distraction window')
+    }
+  }
+
+  // Simple leveling system and achievement badges based on profile stats
+  const totalCompleted = profileStats.totalCompleted || 0
+  const level = Math.floor(totalCompleted / 5) + 1
+  const nextLevelAt = level * 5
+  const levelProgress =
+    nextLevelAt > 0 ? Math.min(100, (totalCompleted / nextLevelAt) * 100) : 0
+
+  const badges = []
+  if (totalCompleted >= 1) badges.push('First Task Done')
+  if (totalCompleted >= 10) badges.push('10 Tasks Completed')
+  if (totalCompleted >= 25) badges.push('Focus Pro (25+)')
+  if (profileStats.streak >= 3) badges.push('3 Day Streak')
+  if (profileStats.streak >= 7) badges.push('7 Day Streak')
+
+  // Simple local leaderboard comparing this user to sample users
+  const leaderboard = [
+    {
+      name: currentUser?.username || 'You',
+      completed: totalCompleted,
+      streak: profileStats.streak,
+      isMe: true,
+    },
+    { name: 'Alex', completed: 28, streak: 5 },
+    { name: 'Jamie', completed: 16, streak: 3 },
+    { name: 'Riley', completed: 8, streak: 2 },
+  ].sort((a, b) => b.completed - a.completed)
+
+  // Save profile edits to the backend (currently username only)
+  const handleProfileSave = async () => {
+    setProfileMessage('')
+
+    if (!currentUser?.email) {
+      setProfileMessage('Please log in again.')
+      return
+    }
+
+    const trimmed = profileNameInput.trim()
+    const newName = trimmed || currentUser.username || ''
+
+    try {
+      const response = await fetch('http://localhost:3000/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: currentUser.email,
+          username: newName,
+        }),
+      })
+
+      if (!response.ok) {
+        setProfileMessage('Could not update your profile.')
+        return
+      }
+
+      const data = await response.json()
+      setCurrentUser((prev) => ({
+        ...(prev || {}),
+        ...data.user,
+      }))
+      setProfileMessage('Profile updated.')
+    } catch (error) {
+      setProfileMessage('Could not reach the server.')
     }
   }
 
@@ -530,6 +812,15 @@ function App() {
           </div>
         </div>
       )}
+
+      {/* Small confetti burst when a task is completed */}
+      {showConfetti && (
+        <div className="confetti-overlay">
+          {Array.from({ length: 30 }).map((_, index) => (
+            <span key={index} className="confetti-piece" />
+          ))}
+        </div>
+      )}
       {/* If the user has not logged in yet, show the login form */}
       {!isLoggedIn && (
         <>
@@ -546,17 +837,6 @@ function App() {
                 required
               />
               {emailError && <p className="error">{emailError}</p>}
-            </label>
-
-            {/* Username input (used when signing up) */}
-            <label className="field">
-              <span>Username</span>
-              <input
-                type="text"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                placeholder="Pick a username"
-              />
             </label>
 
             {/* Password input */}
@@ -587,6 +867,62 @@ function App() {
         <div className="home">
           {/* Slim top links row for quick actions */}
           <div className="home-top-links">
+            <button
+              type="button"
+              className="link-btn small"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            >
+              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            </button>
+            <div className="accent-picker">
+              <button
+                type="button"
+                className={`accent-dot ${
+                  accentTheme === 'default' ? 'active' : ''
+                }`}
+                onClick={() => setAccentTheme('default')}
+                aria-label="Purple theme"
+              />
+              <button
+                type="button"
+                className={`accent-dot ${
+                  accentTheme === 'sunset' ? 'active' : ''
+                } sunset`}
+                onClick={() => setAccentTheme('sunset')}
+                aria-label="Sunset theme"
+              />
+              <button
+                type="button"
+                className={`accent-dot ${
+                  accentTheme === 'forest' ? 'active' : ''
+                } forest`}
+                onClick={() => setAccentTheme('forest')}
+                aria-label="Forest theme"
+              />
+            </div>
+            <div className="font-picker">
+              <button
+                type="button"
+                className={`font-pill ${fontStyle === 'default' ? 'active' : ''}`}
+                onClick={() => setFontStyle('default')}
+              >
+                Clean
+              </button>
+              <button
+                type="button"
+                className={`font-pill ${fontStyle === 'rounded' ? 'active' : ''}`}
+                onClick={() => setFontStyle('rounded')}
+              >
+                Soft
+              </button>
+              <button
+                type="button"
+                className={`font-pill ${fontStyle === 'mono' ? 'active' : ''}`}
+                onClick={() => setFontStyle('mono')}
+              >
+                Code
+              </button>
+            </div>
             <button type="button" className="link-btn">
               Help
             </button>
@@ -596,7 +932,7 @@ function App() {
             <button type="button" className="link-btn" onClick={handleLogout}>
               Log out
             </button>
-          </div>
+      </div>
 
           {/* Navigation buttons to switch between pages */}
           <div className="page-switch">
@@ -613,7 +949,7 @@ function App() {
               onClick={() => setActivePage('profile')}
             >
               Profile
-            </button>
+        </button>
           </div>
 
           {/* Hero area with title */}
@@ -623,8 +959,8 @@ function App() {
               <h1>Daily Focus Dashboard</h1>
               <p className="hero-subtext">
                 Keep stacking progress toward your main goal each day.
-              </p>
-            </div>
+        </p>
+      </div>
           </header>
 
           {activePage === 'home' && (
@@ -656,6 +992,34 @@ function App() {
                 </button>
               </section>
 
+              {/* Mini-challenge card */}
+              <section
+                className={`home-card mini-challenge-card ${
+                  challengeCount >= challengeTarget ? 'completed' : 'active'
+                }`}
+              >
+                <p className="section-label">Mini challenge</p>
+                <h2>Complete {challengeTarget} subtasks today</h2>
+                <p className="subtext">
+                  Every small task you finish pushes you closer to your bigger goal.
+                </p>
+                <div className="progress-bar">
+                  <div
+                    className="progress-fill alt"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        (challengeCount / challengeTarget) * 100
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <p className="progress-label">
+                  {Math.min(challengeCount, challengeTarget)} / {challengeTarget}{' '}
+                  done today
+                </p>
+              </section>
+
               {suggestedTasks.length > 0 && (
                 <section className="home-card subtasks-card">
                   <p className="section-label">Suggested For You</p>
@@ -670,19 +1034,105 @@ function App() {
                 </section>
               )}
 
-              {/* Daily subtasks */}
+              {/* Daily subtasks with simple priority tags and filters */}
               <section className="home-card subtasks-card">
                 <p className="section-label">Daily Subtasks</p>
+
+                <button
+                  type="button"
+                  className="link-btn small"
+                  onClick={() => setShowSubtaskFilters((open) => !open)}
+                >
+                  {showSubtaskFilters ? 'Hide filters' : 'Show filters'}
+                </button>
+
+                {showSubtaskFilters && (
+                  <div className="subtask-filters">
+                    <div className="subtask-filters-row">
+                      <span className="subtask-filters-label">Priority:</span>
+                      {[
+                        { id: 'all', label: 'All' },
+                        { id: 'high', label: 'High' },
+                        { id: 'medium', label: 'Medium' },
+                        { id: 'low', label: 'Low' },
+                      ].map((filter) => (
+                        <button
+                          key={filter.id}
+                          type="button"
+                          className={`filter-pill ${
+                            subtaskFilter === filter.id ? 'active' : ''
+                          }`}
+                          onClick={() => setSubtaskFilter(filter.id)}
+                        >
+                          {filter.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="subtask-filters-row">
+                      <span className="subtask-filters-label">Rating at least:</span>
+                      {['1', '2', '3', '4', '5'].map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          className={`filter-pill ${
+                            ratingFilter === value ? 'active' : ''
+                          }`}
+                          onClick={() =>
+                            setRatingFilter((current) =>
+                              current === value ? 'all' : value
+                            )
+                          }
+                        >
+                          {value}★
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="subtask-search-row">
+                      <input
+                        type="text"
+                        className="subtask-search-input"
+                        placeholder="Search subtasks..."
+                        value={subtaskSearch}
+                        onChange={(event) => setSubtaskSearch(event.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="subtasks-list">
-                  {subtasks.map((task) => (
-                    <label key={task.id} className="subtask-item">
+                  {visibleSubtasks.map((task) => (
+                    <label
+                      key={task.id}
+                      className="subtask-item"
+                      draggable
+                      onDragStart={() => handleSubtaskDragStart(task.id)}
+                      onDragOver={handleSubtaskDragOver}
+                      onDrop={() => handleSubtaskDrop(task.id)}
+                    >
                       <span className="emoji">{task.emoji}</span>
-                      <span className="subtask-text">{task.label}</span>
+                      <div className="subtask-main">
+                        <span className="subtask-text">{task.label}</span>
+                        <div className="subtask-meta">
+                          <span
+                            className={`priority-pill priority-${task.priority}`}
+                          >
+                            {task.priority === 'high'
+                              ? 'High priority'
+                              : task.priority === 'medium'
+                                ? 'Medium priority'
+                                : 'Low priority'}
+                          </span>
+                          <span className="rating-pill">
+                            {'★'.repeat(task.rating || 0)}
+                          </span>
+                        </div>
+                      </div>
                       <div className="subtask-actions">
                         <input
                           type="checkbox"
-                          checked={task.done}
-                          onChange={() => handleSubtaskToggle(task.id)}
+                          onChange={() => handleSubtaskComplete(task.id)}
                         />
                         <button
                           type="button"
@@ -695,6 +1145,7 @@ function App() {
                     </label>
                   ))}
                 </div>
+
                 <form className="add-subtask" onSubmit={handleSubtaskAdd}>
                   <input
                     type="text"
@@ -702,10 +1153,47 @@ function App() {
                     value={newSubtaskLabel}
                     onChange={(event) => setNewSubtaskLabel(event.target.value)}
                   />
+                  <select
+                    className="priority-select"
+                    value={newSubtaskPriority}
+                    onChange={(event) => setNewSubtaskPriority(event.target.value)}
+                  >
+                    <option value="high">High priority</option>
+                    <option value="medium">Medium priority</option>
+                    <option value="low">Low priority</option>
+                  </select>
+                  <select
+                    className="priority-select"
+                    value={newSubtaskRating}
+                    onChange={(event) =>
+                      setNewSubtaskRating(Number(event.target.value))
+                    }
+                  >
+                    <option value={5}>5★</option>
+                    <option value={4}>4★</option>
+                    <option value={3}>3★</option>
+                    <option value={2}>2★</option>
+                    <option value={1}>1★</option>
+                  </select>
                   <button type="submit" className="ghost-btn inline">
                     Add subtask
                   </button>
                 </form>
+
+                <div className="emoji-picker">
+                  {subtaskEmojis.map((emo) => (
+                    <button
+                      key={emo}
+                      type="button"
+                      className={`emoji-choice ${
+                        selectedSubtaskEmoji === emo ? 'selected' : ''
+                      }`}
+                      onClick={() => setSelectedSubtaskEmoji(emo)}
+                    >
+                      <span>{emo}</span>
+                    </button>
+                  ))}
+                </div>
               </section>
 
               {extraGoals.map((goal) => {
@@ -746,13 +1234,102 @@ function App() {
 
           {activePage === 'profile' && (
             <>
-              <section className="home-card profile-card">
-                <p className="section-label">Your Progress</p>
-                <h2>Keep the streak alive</h2>
-                <p className="subtext">
-                  Here is a snapshot of everything you&apos;ve accomplished recently.
-                </p>
+              <div className="profile-layout">
+                <section className="home-card profile-card">
+                <p className="section-label">Your Profile</p>
+                <div className="profile-header">
+                  <div className="profile-avatar">
+                    <span>
+                      {currentUser?.avatar ||
+                        currentUser?.username?.[0]?.toUpperCase() ||
+                        '🙂'}
+                    </span>
+                  </div>
+                  <div className="profile-header-text">
+                    <h2>{currentUser?.username || 'Your name'}</h2>
+                    <p className="subtext">
+                      Email:{' '}
+                      <span className="profile-email">{currentUser?.email}</span>
+                    </p>
+                  </div>
+                </div>
 
+                <div className="profile-edit">
+                  <label className="field">
+                    <span>Display name</span>
+                    <input
+                      type="text"
+                      value={profileNameInput}
+                      onChange={(e) => setProfileNameInput(e.target.value)}
+                      placeholder="Update your display name"
+                    />
+                  </label>
+                  {profileMessage && (
+                    <p className="profile-message">{profileMessage}</p>
+                  )}
+                  <div className="onboarding-actions">
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={handleProfileSave}
+                    >
+                      Save profile
+                    </button>
+                  </div>
+                </div>
+
+                <div className="avatar-picker">
+                  <p className="section-label">Choose an avatar</p>
+                  <div className="avatar-options">
+                    {avatarChoices.map((choice) => (
+                      <button
+                        key={choice}
+                        type="button"
+                        className={`avatar-option ${
+                          currentUser?.avatar === choice ? 'selected' : ''
+                        }`}
+                        onClick={async () => {
+                          if (!currentUser?.email) {
+                            setProfileMessage('Please log in again.')
+                            return
+                          }
+                          try {
+                            setProfileMessage('')
+                            const response = await fetch(
+                              'http://localhost:3000/auth/profile',
+                              {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  email: currentUser.email,
+                                  avatar: choice,
+                                }),
+                              }
+                            )
+                            if (!response.ok) {
+                              setProfileMessage('Could not update avatar.')
+                              return
+                            }
+                            const data = await response.json()
+                            setCurrentUser((prev) => ({
+                              ...(prev || {}),
+                              ...data.user,
+                            }))
+                            setProfileMessage('Profile updated.')
+                          } catch {
+                            setProfileMessage('Could not reach the server.')
+                          }
+                        }}
+                      >
+                        <span>{choice}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <hr className="profile-divider" />
+
+                <p className="section-label">Your Progress</p>
                 <div className="summary-grid">
                   <div className="summary-card">
                     <p className="summary-label">Focus Streak</p>
@@ -763,26 +1340,180 @@ function App() {
                     <p className="summary-value">{profileStats.focusDays}</p>
                   </div>
                   <div className="summary-card">
-                    <p className="summary-label">Completion Rate</p>
-                    <p className="summary-value">{profileStats.completionRate}%</p>
+                    <p className="summary-label">Completed Subtasks</p>
+                    <p className="summary-value">
+                      {profileStats.totalCompleted}
+                    </p>
                   </div>
                 </div>
+
+                <div className="level-section">
+                  <p className="section-label">Level & Badges</p>
+                  <div className="level-row">
+                    <div className="level-main">
+                      <p className="summary-label">Level</p>
+                      <p className="summary-value">Lv {level}</p>
+                    </div>
+                    <div className="level-progress">
+                      <div className="level-bar">
+                        <div
+                          className="level-fill"
+                          style={{ width: `${levelProgress}%` }}
+                        />
+                      </div>
+                      <p className="level-caption">
+                        {totalCompleted} / {nextLevelAt} tasks towards next level
+                      </p>
+                    </div>
+                  </div>
+
+                  {badges.length > 0 && (
+                    <div className="badge-row">
+                      {badges.map((badge) => (
+                        <span key={badge} className="badge-chip">
+                          {badge}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                </section>
+
+                {/* Compact drag-to-calendar planner shown beside the profile */}
+                <section className="home-card calendar-card">
+                  <div className="card-header-row">
+                    <p className="section-label">Plan in Calendar</p>
+                  </div>
+                  <p className="subtext">
+                    Drag a subtask into a day to roughly plan your week.
+                  </p>
+
+                  <div className="calendar-grid">
+                    <div className="calendar-column">
+                      <p className="summary-label">Subtasks</p>
+                      <div className="calendar-pool">
+                        {subtasks.map((task) => (
+                          <button
+                            key={task.id}
+                            type="button"
+                            className="calendar-chip"
+                            draggable
+                            onDragStart={() =>
+                              setDraggedForCalendar({
+                                id: task.id,
+                                label: task.label,
+                                emoji: task.emoji,
+                              })
+                            }
+                          >
+                            <span className="calendar-chip-emoji">{task.emoji}</span>
+                            <span className="calendar-chip-text">{task.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="calendar-days">
+                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(
+                        (label, index) => (
+                          <div
+                            key={label}
+                            className="calendar-day"
+                            onDragOver={(event) => event.preventDefault()}
+                            onDrop={() => {
+                              if (!draggedForCalendar) return
+                              setCalendarPlan((current) => ({
+                                ...current,
+                                [index]: [
+                                  ...current[index],
+                                  {
+                                    id: `${draggedForCalendar.id}-${Date.now()}`,
+                                    label: draggedForCalendar.label,
+                                    emoji: draggedForCalendar.emoji,
+                                  },
+                                ],
+                              }))
+                              setDraggedForCalendar(null)
+                            }}
+                          >
+                            <p className="calendar-day-label">{label}</p>
+                            <div className="calendar-day-body">
+                              {calendarPlan[index].map((item) => (
+                                <div key={item.id} className="calendar-chip small">
+                                  <span className="calendar-chip-emoji">
+                                    {item.emoji}
+                                  </span>
+                                  <span className="calendar-chip-text">
+                                    {item.label}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <section className="home-card completed-card">
+                <div className="card-header-row">
+                  <p className="section-label">Completed Tasks</p>
+                  <button
+                    type="button"
+                    className="link-btn small"
+                    onClick={() => setShowCompleted((open) => !open)}
+                  >
+                    {showCompleted ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                {showCompleted && (
+                  <div className="completed-list">
+                    {completedTasks.map((task) => (
+                      <div key={task.id} className="completed-item">
+                        <span className="completed-emoji">{task.emoji}</span>
+                        <div>
+                          <p className="completed-title">{task.title}</p>
+                          <p className="completed-date">{task.date}</p>
+                        </div>
+                        <span className="badge">Done</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
 
               <section className="home-card completed-card">
-                <p className="section-label">Completed Tasks</p>
-                <div className="completed-list">
-                  {completedTasks.map((task) => (
-                    <div key={task.id} className="completed-item">
-                      <span className="completed-emoji">{task.emoji}</span>
-                      <div>
-                        <p className="completed-title">{task.title}</p>
-                        <p className="completed-date">{task.date}</p>
-                      </div>
-                      <span className="badge">Done</span>
-                    </div>
-                  ))}
+                <div className="card-header-row">
+                  <p className="section-label">Your Leaderboard</p>
+                  <button
+                    type="button"
+                    className="link-btn small"
+                    onClick={() => setShowLeaderboard((open) => !open)}
+                  >
+                    {showLeaderboard ? 'Hide' : 'Show'}
+                  </button>
                 </div>
+                {showLeaderboard && (
+                  <div className="leaderboard-list">
+                    {leaderboard.map((row, index) => (
+                      <div
+                        key={row.name}
+                        className={`leaderboard-row ${row.isMe ? 'me' : ''}`}
+                      >
+                        <span className="leaderboard-rank">#{index + 1}</span>
+                        <span className="leaderboard-name">{row.name}</span>
+                        <span className="leaderboard-metric">
+                          {row.completed} tasks
+                        </span>
+                        <span className="leaderboard-streak">
+                          {row.streak} day streak
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             </>
           )}

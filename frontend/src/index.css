@@ -8,6 +8,65 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* Theme variables */
+  --bg-gradient: #2b0a4e;
+  --bg-gradient-image:
+    radial-gradient(circle at 15% 25%, rgba(59, 130, 246, 0.5), transparent 45%),
+    radial-gradient(circle at 80% 20%, rgba(244, 63, 94, 0.65), transparent 35%),
+    radial-gradient(circle at 70% 70%, rgba(37, 99, 235, 0.5), transparent 40%),
+    radial-gradient(circle at 30% 80%, rgba(190, 18, 60, 0.45), transparent 55%),
+    radial-gradient(ellipse at top, rgba(255, 255, 255, 0.25), transparent 60%);
+  --accent-main: linear-gradient(135deg, #a855f7, #6366f1);
+  --accent-secondary: linear-gradient(135deg, #ec4899, #a855f7);
+  --progress-main: linear-gradient(135deg, #4c1d95, #1e293b);
+  --progress-secondary: linear-gradient(135deg, #7e22ce, #1e293b);
+}
+
+[data-theme='light'] {
+  --bg-gradient: #e0f2fe;
+  --bg-gradient-image:
+    radial-gradient(circle at 10% 10%, rgba(59, 130, 246, 0.3), transparent 45%),
+    radial-gradient(circle at 90% 20%, rgba(244, 114, 182, 0.35), transparent 45%),
+    radial-gradient(circle at 20% 80%, rgba(52, 211, 153, 0.3), transparent 50%);
+  --accent-main: linear-gradient(135deg, #4f46e5, #0ea5e9);
+  --accent-secondary: linear-gradient(135deg, #0ea5e9, #22c55e);
+  --progress-main: linear-gradient(135deg, #1d4ed8, #0f172a);
+  --progress-secondary: linear-gradient(135deg, #0f766e, #0f172a);
+}
+
+[data-accent='sunset'] {
+  --accent-main: linear-gradient(135deg, #f97316, #ec4899);
+  --accent-secondary: linear-gradient(135deg, #fb7185, #facc15);
+  --bg-gradient: #3b0b1f;
+  --bg-gradient-image:
+    radial-gradient(circle at 15% 20%, rgba(249, 115, 22, 0.7), transparent 45%),
+    radial-gradient(circle at 80% 15%, rgba(236, 72, 153, 0.7), transparent 45%),
+    radial-gradient(circle at 70% 75%, rgba(250, 204, 21, 0.55), transparent 40%);
+  --progress-main: linear-gradient(135deg, #7c2d12, #111827);
+  --progress-secondary: linear-gradient(135deg, #9f1239, #111827);
+}
+
+[data-accent='forest'] {
+  --accent-main: linear-gradient(135deg, #22c55e, #16a34a);
+  --accent-secondary: linear-gradient(135deg, #22c55e, #0ea5e9);
+  --bg-gradient: #022c22;
+  --bg-gradient-image:
+    radial-gradient(circle at 20% 20%, rgba(45, 212, 191, 0.6), transparent 45%),
+    radial-gradient(circle at 80% 30%, rgba(34, 197, 94, 0.65), transparent 45%),
+    radial-gradient(circle at 30% 80%, rgba(21, 128, 61, 0.7), transparent 55%);
+  --progress-main: linear-gradient(135deg, #064e3b, #020617);
+  --progress-secondary: linear-gradient(135deg, #0f766e, #020617);
+}
+
+[data-font='rounded'] {
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
+}
+
+[data-font='mono'] {
+  font-family: 'Consolas', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    'Liberation Mono', 'Courier New', monospace;
 }
 
 * {
@@ -17,11 +76,46 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: #2b0a4e;
-  background-image:
-    radial-gradient(circle at 15% 25%, rgba(59, 130, 246, 0.5), transparent 45%),
-    radial-gradient(circle at 80% 20%, rgba(244, 63, 94, 0.65), transparent 35%),
-    radial-gradient(circle at 70% 70%, rgba(37, 99, 235, 0.5), transparent 40%),
-    radial-gradient(circle at 30% 80%, rgba(190, 18, 60, 0.45), transparent 55%),
-    radial-gradient(ellipse at top, rgba(255, 255, 255, 0.25), transparent 60%);
+  background: var(--bg-gradient);
+  background-image: var(--bg-gradient-image);
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: -20%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.22;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(129, 140, 248, 0.55), transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.45), transparent 55%);
+  animation: bgFloat 40s linear infinite;
+}
+
+[data-bg='afternoon'] body::before {
+  background:
+    radial-gradient(circle at 15% 25%, rgba(56, 189, 248, 0.55), transparent 55%),
+    radial-gradient(circle at 85% 75%, rgba(34, 197, 94, 0.5), transparent 55%);
+}
+
+[data-bg='evening'] body::before {
+  background:
+    radial-gradient(circle at 10% 30%, rgba(129, 140, 248, 0.6), transparent 55%),
+    radial-gradient(circle at 90% 80%, rgba(244, 114, 182, 0.55), transparent 55%);
+}
+
+@keyframes bgFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-30px, 40px, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(20px, -30px, 0) scale(1);
+  }
 }

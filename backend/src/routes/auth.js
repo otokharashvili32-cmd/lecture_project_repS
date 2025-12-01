@@ -22,11 +22,20 @@ router.post('/signup', async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10)
 
     const result = await pool.query(
-      `INSERT INTO users (email, username, password_hash, q1_answer, q2_answer, q3_answer, q4_answer)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO users (
+         email,
+         username,
+         password_hash,
+         q1_answer,
+         q2_answer,
+         q3_answer,
+         q4_answer,
+         avatar
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (email) DO NOTHING
-       RETURNING id, email, username, q1_answer, q2_answer, q3_answer, q4_answer;`,
-      [email, username, passwordHash, q1 || null, q2 || null, q3 || null, q4 || null]
+       RETURNING id, email, username, q1_answer, q2_answer, q3_answer, q4_answer, avatar;`,
+      [email, username, passwordHash, q1 || null, q2 || null, q3 || null, q4 || null, null]
     )
 
     const user = result.rows[0]
@@ -66,7 +75,7 @@ router.post('/login', async (req, res) => {
 
   try {
     const result = await pool.query(
-      'SELECT id, email, username, password_hash, q1_answer, q2_answer, q3_answer, q4_answer FROM users WHERE email = $1 LIMIT 1;',
+      'SELECT id, email, username, password_hash, q1_answer, q2_answer, q3_answer, q4_answer, avatar FROM users WHERE email = $1 LIMIT 1;',
       [email]
     )
 
@@ -85,6 +94,7 @@ router.post('/login', async (req, res) => {
         id: user.id,
         email: user.email,
         username: user.username,
+        avatar: user.avatar,
         answers: {
           q1: user.q1_answer,
           q2: user.q2_answer,
@@ -150,6 +160,7 @@ router.post('/onboarding', async (req, res) => {
         id: user.id,
         email: user.email,
         username: user.username,
+        avatar: user.avatar,
         answers: {
           q1: user.q1_answer,
           q2: user.q2_answer,
@@ -269,6 +280,60 @@ router.get('/profile', async (req, res) => {
     })
   } catch (error) {
     console.error('Error building profile', error)
+    return res
+      .status(500)
+      .json({ message: 'Something went wrong on the server.', detail: error.message })
+  }
+})
+
+// PATCH /auth/profile
+// Update basic profile information for a user (display name and/or avatar).
+router.patch('/profile', async (req, res) => {
+  const { email, username, avatar } = req.body || {}
+
+  if (!email) {
+    return res.status(400).json({
+      message: 'Email is required.',
+    })
+  }
+
+  if (!username && !avatar) {
+    return res.status(400).json({
+      message: 'Nothing to update.',
+    })
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE users
+       SET username = COALESCE($1, username),
+           avatar = COALESCE($2, avatar)
+       WHERE email = $3
+       RETURNING id, email, username, q1_answer, q2_answer, q3_answer, q4_answer, avatar;`,
+      [username || null, avatar || null, email]
+    )
+
+    const user = result.rows[0]
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' })
+    }
+
+    return res.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        avatar: user.avatar,
+        answers: {
+          q1: user.q1_answer,
+          q2: user.q2_answer,
+          q3: user.q3_answer,
+          q4: user.q4_answer,
+        },
+      },
+    })
+  } catch (error) {
+    console.error('Error updating profile', error)
     return res
       .status(500)
       .json({ message: 'Something went wrong on the server.', detail: error.message })
