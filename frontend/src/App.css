@@ -904,6 +904,12 @@ button:hover {
   align-items: flex-start;
 }
 
+.profile-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 @media (max-width: 900px) {
   .profile-layout {
     grid-template-columns: 1fr;

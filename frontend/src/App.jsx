@@ -1379,82 +1379,116 @@ function App() {
                 </div>
                 </section>
 
-                {/* Compact drag-to-calendar planner shown beside the profile */}
-                <section className="home-card calendar-card">
-                  <div className="card-header-row">
-                    <p className="section-label">Plan in Calendar</p>
-                  </div>
-                  <p className="subtext">
-                    Drag a subtask into a day to roughly plan your week.
-                  </p>
+                <div className="profile-right">
+                  {/* Compact drag-to-calendar planner shown beside the profile */}
+                  <section className="home-card calendar-card">
+                    <div className="card-header-row">
+                      <p className="section-label">Plan in Calendar</p>
+                    </div>
+                    <p className="subtext">
+                      Drag a subtask into a day to roughly plan your week.
+                    </p>
 
-                  <div className="calendar-grid">
-                    <div className="calendar-column">
-                      <p className="summary-label">Subtasks</p>
-                      <div className="calendar-pool">
-                        {subtasks.map((task) => (
-                          <button
-                            key={task.id}
-                            type="button"
-                            className="calendar-chip"
-                            draggable
-                            onDragStart={() =>
-                              setDraggedForCalendar({
-                                id: task.id,
-                                label: task.label,
-                                emoji: task.emoji,
-                              })
-                            }
-                          >
-                            <span className="calendar-chip-emoji">{task.emoji}</span>
-                            <span className="calendar-chip-text">{task.label}</span>
-                          </button>
-                        ))}
+                    <div className="calendar-grid">
+                      <div className="calendar-column">
+                        <p className="summary-label">Subtasks</p>
+                        <div className="calendar-pool">
+                          {subtasks.map((task) => (
+                            <button
+                              key={task.id}
+                              type="button"
+                              className="calendar-chip"
+                              draggable
+                              onDragStart={() =>
+                                setDraggedForCalendar({
+                                  id: task.id,
+                                  label: task.label,
+                                  emoji: task.emoji,
+                                })
+                              }
+                            >
+                              <span className="calendar-chip-emoji">{task.emoji}</span>
+                              <span className="calendar-chip-text">{task.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="calendar-days">
+                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(
+                          (label, index) => (
+                            <div
+                              key={label}
+                              className="calendar-day"
+                              onDragOver={(event) => event.preventDefault()}
+                              onDrop={() => {
+                                if (!draggedForCalendar) return
+                                setCalendarPlan((current) => ({
+                                  ...current,
+                                  [index]: [
+                                    ...current[index],
+                                    {
+                                      id: `${draggedForCalendar.id}-${Date.now()}`,
+                                      label: draggedForCalendar.label,
+                                      emoji: draggedForCalendar.emoji,
+                                    },
+                                  ],
+                                }))
+                                setDraggedForCalendar(null)
+                              }}
+                            >
+                              <p className="calendar-day-label">{label}</p>
+                              <div className="calendar-day-body">
+                                {calendarPlan[index].map((item) => (
+                                  <div key={item.id} className="calendar-chip small">
+                                    <span className="calendar-chip-emoji">
+                                      {item.emoji}
+                                    </span>
+                                    <span className="calendar-chip-text">
+                                      {item.label}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )
+                        )}
                       </div>
                     </div>
+                  </section>
 
-                    <div className="calendar-days">
-                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(
-                        (label, index) => (
-                          <div
-                            key={label}
-                            className="calendar-day"
-                            onDragOver={(event) => event.preventDefault()}
-                            onDrop={() => {
-                              if (!draggedForCalendar) return
-                              setCalendarPlan((current) => ({
-                                ...current,
-                                [index]: [
-                                  ...current[index],
-                                  {
-                                    id: `${draggedForCalendar.id}-${Date.now()}`,
-                                    label: draggedForCalendar.label,
-                                    emoji: draggedForCalendar.emoji,
-                                  },
-                                ],
-                              }))
-                              setDraggedForCalendar(null)
-                            }}
-                          >
-                            <p className="calendar-day-label">{label}</p>
-                            <div className="calendar-day-body">
-                              {calendarPlan[index].map((item) => (
-                                <div key={item.id} className="calendar-chip small">
-                                  <span className="calendar-chip-emoji">
-                                    {item.emoji}
-                                  </span>
-                                  <span className="calendar-chip-text">
-                                    {item.label}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )
-                      )}
+                  <section className="home-card completed-card leaderboard-card">
+                    <div className="card-header-row">
+                      <p className="section-label">Your Leaderboard</p>
+                      <button
+                        type="button"
+                        className="link-btn small"
+                        onClick={() => setShowLeaderboard((open) => !open)}
+                      >
+                        {showLeaderboard ? 'Hide' : 'Show'}
+                      </button>
                     </div>
-                  </div>
-                </section>
+                    {showLeaderboard && (
+                      <div className="leaderboard-list">
+                        {leaderboard.map((row, index) => (
+                          <div
+                            key={row.name}
+                            className={`leaderboard-row ${row.isMe ? 'me' : ''}`}
+                          >
+                            <span className="leaderboard-rank">#{index + 1}</span>
+                            <span className="leaderboard-name">{row.name}</span>
+                            <span className="leaderboard-metric">
+                              {row.completed} tasks
+                            </span>
+                            <span className="leaderboard-streak">
+                              {row.streak} day streak
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
               </div>
 
               <section className="home-card completed-card">
@@ -1484,37 +1518,6 @@ function App() {
                 )}
               </section>
 
-              <section className="home-card completed-card">
-                <div className="card-header-row">
-                  <p className="section-label">Your Leaderboard</p>
-                  <button
-                    type="button"
-                    className="link-btn small"
-                    onClick={() => setShowLeaderboard((open) => !open)}
-                  >
-                    {showLeaderboard ? 'Hide' : 'Show'}
-                  </button>
-                </div>
-                {showLeaderboard && (
-                  <div className="leaderboard-list">
-                    {leaderboard.map((row, index) => (
-                      <div
-                        key={row.name}
-                        className={`leaderboard-row ${row.isMe ? 'me' : ''}`}
-                      >
-                        <span className="leaderboard-rank">#{index + 1}</span>
-                        <span className="leaderboard-name">{row.name}</span>
-                        <span className="leaderboard-metric">
-                          {row.completed} tasks
-                        </span>
-                        <span className="leaderboard-streak">
-                          {row.streak} day streak
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
             </>
           )}
         </div>

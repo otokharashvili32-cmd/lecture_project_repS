@@ -25,7 +25,8 @@ async function initDb() {
         q1_answer TEXT,
         q2_answer TEXT,
         q3_answer TEXT,
-        q4_answer TEXT
+        q4_answer TEXT,
+        avatar TEXT
       );
     `)
     await client.query(`
