@@ -48,6 +48,7 @@ router.post('/signup', async (req, res) => {
         id: user.id,
         email: user.email,
         username: user.username,
+        isAdmin: user.is_admin || false,
         answers: {
           q1: user.q1_answer,
           q2: user.q2_answer,
@@ -75,7 +76,7 @@ router.post('/login', async (req, res) => {
 
   try {
     const result = await pool.query(
-      'SELECT id, email, username, password_hash, q1_answer, q2_answer, q3_answer, q4_answer, avatar FROM users WHERE email = $1 LIMIT 1;',
+      'SELECT id, email, username, password_hash, q1_answer, q2_answer, q3_answer, q4_answer, avatar, is_admin FROM users WHERE email = $1 LIMIT 1;',
       [email]
     )
 
@@ -95,6 +96,7 @@ router.post('/login', async (req, res) => {
         email: user.email,
         username: user.username,
         avatar: user.avatar,
+        isAdmin: user.is_admin || false,
         answers: {
           q1: user.q1_answer,
           q2: user.q2_answer,

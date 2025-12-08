@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
 import './App.css'
+import WeatherWidget from './WeatherWidget'
+import PomodoroTimer from './PomodoroTimer'
+import AdminPanel from './AdminPanel'
 
 function App() {
   // Keep track of what the user types into the email box
@@ -26,6 +29,42 @@ function App() {
   const [fontStyle, setFontStyle] = useState('default')
   // Track background phase based on time of day
   const [bgPhase, setBgPhase] = useState('morning')
+  // Track current hero background image for rotation
+  const [currentHeroImage, setCurrentHeroImage] = useState(0)
+  // Hero background images from database (loaded dynamically)
+  const [heroImages, setHeroImages] = useState([
+    'https://res.cloudinary.com/dzawh0g4q/image/upload/v1765204452/1000_F_116888023_WTwqpAMIcW4v526tnPm5w2EDG8K0eKq0_smwgiz.jpg',
+    'https://res.cloudinary.com/dzawh0g4q/image/upload/v1765204654/shutterstock_1012770097-min-scaled_jhijdp.jpg'
+  ])
+  
+  // Load hero images from database when logged in
+  useEffect(() => {
+    if (isLoggedIn && currentUser) {
+      fetchHeroImages()
+    }
+  }, [isLoggedIn, currentUser])
+
+  // Function to fetch hero images from backend
+  const fetchHeroImages = async () => {
+    try {
+      // Use public endpoint to get hero images
+      const response = await fetch('http://localhost:3000/api/hero-images')
+      if (response.ok) {
+        const data = await response.json()
+        if (data.images && data.images.length > 0) {
+          setHeroImages(data.images)
+        }
+      }
+    } catch (err) {
+      console.log('Could not fetch images, using defaults:', err)
+    }
+  }
+  
+  // Function to handle image updates from admin panel
+  const handleImagesUpdate = (newImages) => {
+    setHeroImages(newImages)
+    setCurrentHeroImage(0) // Reset to first image
+  }
   // Track which page of the dashboard is open (Home vs Profile)
   const [activePage, setActivePage] = useState('home')
   // Store how much money has been saved toward the main monthly task
@@ -33,64 +72,34 @@ function App() {
   // Allow users to create their own custom monthly widgets
   const [extraGoals, setExtraGoals] = useState([])
   // Track the state of each daily subtask, including a simple priority tag and rating
-  const [subtasks, setSubtasks] = useState([
-    {
-      id: 'steps',
-      label: 'Take 10,000 steps',
-      emoji: '👟',
-      done: false,
-      priority: 'medium',
-      rating: 4,
-      recurring: true,
-    },
-    {
-      id: 'water',
-      label: 'Drink 1 liter of water',
-      emoji: '💧',
-      done: false,
-      priority: 'low',
-      rating: 3,
-      recurring: true,
-    },
-    {
-      id: 'reading',
-      label: 'Read a book for an hour',
-      emoji: '📖',
-      done: false,
-      priority: 'medium',
-      rating: 4,
-      recurring: false,
-    },
-    {
-      id: 'gym',
-      label: 'Do daily gym workout',
-      emoji: '🏋️',
-      done: false,
-      priority: 'high',
-      rating: 5,
-      recurring: true,
-    },
-  ])
+  const [subtasks, setSubtasks] = useState([])
   // Simple text for adding a brand new subtask
   const [newSubtaskLabel, setNewSubtaskLabel] = useState('')
   // Priority choice for new subtasks
   const [newSubtaskPriority, setNewSubtaskPriority] = useState('medium')
   // Rating choice for new subtasks (1–5)
   const [newSubtaskRating, setNewSubtaskRating] = useState(3)
-  // Emoji choice for new subtasks
+  // Emoji choice for new subtasks - good selection
   const subtaskEmojis = [
-    '⭐',
-    '✅',
-    '🔥',
-    '💧',
-    '👟',
-    '📚',
-    '🧠',
-    '🎵',
-    '🌙',
-    '🍀',
+    '⭐', '✅', '🔥', '💧', '👟', '📚', '🧠', '🎵', '🌙', '🍀',
+    '💪', '🎯', '🚀', '💡', '🎨', '🎭', '🏃', '🧘', '🍎', '☕',
+    '📝', '🎪', '🌈', '🌟', '💎', '🎁', '🎉', '🏆', '🎸', '🎬',
+    '🏋️', '🧗', '🏊', '🚴', '⛹️', '🤸', '🏌️', '🏄', '⛷️', '🎮',
+    '🎲', '🎯', '🎳', '🏓', '🏸', '🍕', '🍔', '🍟', '🌮', '🥗',
+    '🐱', '🐶', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯',
+    '🌍', '🗺️', '⛰️', '🏔️', '🌋', '🏕️', '🏖️', '🌲', '🌳', '🌴',
+    '🌷', '🌺', '🌻', '🌼', '🌸', '💐', '🌹', '🌿', '🍃', '🍁',
+    '🎃', '🎄', '🎅', '🎁', '🎀', '🎊', '🎈', '🎉', '🔔', '🎶',
+    '🎤', '🎧', '📻', '🎷', '🎺', '🎸', '🎻', '🎹', '🥁', '🎼',
+    '🎨', '🖼️', '🎭', '🖌️', '🖍️', '✏️', '📝', '✒️', '🖊️', '🖋️',
+    '📏', '📐', '✂️', '📌', '📍', '🔗', '🧰', '🔧', '🔨', '⚙️',
+    '💊', '💉', '🧬', '🔬', '🧪', '🌡️', '🧹', '🧺', '🚽', '🚿',
+    '🛁', '🛀', '🧼', '🧴', '🔑', '🚪', '🪑', '🛋️', '🛏️', '🧸',
+    '🖼️', '🪞', '🪟', '🛍️', '🛒', '✉️', '📩', '📨', '📧', '💌',
+    '📦', '🏷️', '📮', '📊', '📈', '📉', '📋', '📁', '📂', '🗂️',
   ]
   const [selectedSubtaskEmoji, setSelectedSubtaskEmoji] = useState('⭐')
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   // Filter for which subtasks to show (by priority)
   const [subtaskFilter, setSubtaskFilter] = useState('all')
   // Whether the subtask filters row is visible
@@ -148,17 +157,103 @@ function App() {
   const [showConfetti, setShowConfetti] = useState(false)
   // Track which subtask is currently being dragged for reordering
   const [draggedSubtaskId, setDraggedSubtaskId] = useState(null)
-  // Simple calendar plan: which tasks are planned for which day index (0–6)
-  const [calendarPlan, setCalendarPlan] = useState({
-    0: [],
-    1: [],
-    2: [],
-    3: [],
-    4: [],
-    5: [],
-    6: [],
+  // Track widget order for drag and drop (home page)
+  const [widgetOrder, setWidgetOrder] = useState(() => {
+    const stored = localStorage.getItem('widgetOrder')
+    const defaultOrder = ['weather', 'mini-challenge', 'suggested', 'subtasks', 'custom-goals']
+    
+    if (stored) {
+      const parsed = JSON.parse(stored)
+      // Ensure weather is in the order (add if missing)
+      if (!parsed.includes('weather')) {
+        parsed.unshift('weather') // Add to beginning
+      }
+      return parsed
+    }
+    return defaultOrder
   })
+  // Track profile widget order for drag and drop
+  const [profileWidgetOrder, setProfileWidgetOrder] = useState(() => {
+    const stored = localStorage.getItem('profileWidgetOrder')
+    return stored ? JSON.parse(stored) : ['profile', 'calendar', 'leaderboard', 'completed']
+  })
+  const [draggedWidgetId, setDraggedWidgetId] = useState(null)
+  const [dragOverWidgetId, setDragOverWidgetId] = useState(null)
+  const [draggedProfileWidgetId, setDraggedProfileWidgetId] = useState(null)
+  const [dragOverProfileWidgetId, setDragOverProfileWidgetId] = useState(null)
+
+  // Widget drag handlers
+  const handleWidgetDragStart = (widgetId) => {
+    setDraggedWidgetId(widgetId)
+  }
+
+  const handleWidgetDragOver = (event, widgetId) => {
+    event.preventDefault()
+    if (draggedWidgetId && draggedWidgetId !== widgetId) {
+      setDragOverWidgetId(widgetId)
+    }
+  }
+
+  const handleWidgetDragLeave = () => {
+    setDragOverWidgetId(null)
+  }
+
+  const handleWidgetDrop = (targetWidgetId) => {
+    if (!draggedWidgetId || draggedWidgetId === targetWidgetId) {
+      setDraggedWidgetId(null)
+      setDragOverWidgetId(null)
+      return
+    }
+
+    setWidgetOrder((current) => {
+      const currentIndex = current.indexOf(draggedWidgetId)
+      const targetIndex = current.indexOf(targetWidgetId)
+      if (currentIndex === -1 || targetIndex === -1) {
+        setDraggedWidgetId(null)
+        setDragOverWidgetId(null)
+        return current
+      }
+
+      const updated = [...current]
+      const [moved] = updated.splice(currentIndex, 1)
+      updated.splice(targetIndex, 0, moved)
+      return updated
+    })
+
+    setDraggedWidgetId(null)
+    setDragOverWidgetId(null)
+  }
+
+  const handleWidgetDragEnd = () => {
+    setDraggedWidgetId(null)
+    setDragOverWidgetId(null)
+  }
+  // Helper function to get the current week's dates (Monday to Sunday)
+  const getCurrentWeekDates = () => {
+    const today = new Date()
+    const day = today.getDay() // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+    const diff = today.getDate() - day + (day === 0 ? -6 : 1) // Adjust to Monday
+    const monday = new Date(today.setDate(diff))
+    
+    const weekDates = []
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(monday)
+      date.setDate(monday.getDate() + i)
+      weekDates.push({
+        dayName: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
+        date: date.toISOString().slice(0, 10), // YYYY-MM-DD format
+        dayNumber: date.getDate(),
+        month: date.toLocaleString('default', { month: 'short' }),
+        isToday: date.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10),
+      })
+    }
+    return weekDates
+  }
+
+  // Calendar plan: which tasks are planned for which date (YYYY-MM-DD format)
+  const [calendarPlan, setCalendarPlan] = useState({})
   const [draggedForCalendar, setDraggedForCalendar] = useState(null)
+  const [currentWeekDates, setCurrentWeekDates] = useState(getCurrentWeekDates())
   // Mini-challenge: complete N subtasks today
   const [challengeDate, setChallengeDate] = useState(null)
   const [challengeCount, setChallengeCount] = useState(0)
@@ -166,27 +261,128 @@ function App() {
   // Fold/unfold sections on the profile page
   const [showCompleted, setShowCompleted] = useState(true)
   const [showLeaderboard, setShowLeaderboard] = useState(true)
+  // Fold/unfold customizations section in profile
+  const [showCustomizations, setShowCustomizations] = useState(false)
+  // Image upload state
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [uploadError, setUploadError] = useState('')
 
-  // Auto-reset recurring subtasks each calendar day
+  // Save widget order to localStorage whenever it changes
   useEffect(() => {
-    const today = new Date().toISOString().slice(0, 10)
+    localStorage.setItem('widgetOrder', JSON.stringify(widgetOrder))
+  }, [widgetOrder])
 
-    setSubtasks((current) =>
-      current.map((task) => {
-        if (!task.recurring) return task
-        if (task.lastCompletedOn === today) return task
-        return { ...task, done: false }
-      })
-    )
+  // Save profile widget order to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('profileWidgetOrder', JSON.stringify(profileWidgetOrder))
+  }, [profileWidgetOrder])
 
-    // Reset the mini-challenge counter at the start of each new day
-    setChallengeDate((prev) => {
-      if (prev !== today) {
-        setChallengeCount(0)
+  // Profile widget drag handlers
+  const handleProfileWidgetDragStart = (widgetId) => {
+    setDraggedProfileWidgetId(widgetId)
+  }
+
+  const handleProfileWidgetDragOver = (event, widgetId) => {
+    event.preventDefault()
+    if (draggedProfileWidgetId && draggedProfileWidgetId !== widgetId) {
+      setDragOverProfileWidgetId(widgetId)
+    }
+  }
+
+  const handleProfileWidgetDragLeave = () => {
+    setDragOverProfileWidgetId(null)
+  }
+
+  const handleProfileWidgetDrop = (targetWidgetId) => {
+    if (!draggedProfileWidgetId || draggedProfileWidgetId === targetWidgetId) {
+      setDraggedProfileWidgetId(null)
+      setDragOverProfileWidgetId(null)
+      return
+    }
+
+    setProfileWidgetOrder((current) => {
+      const currentIndex = current.indexOf(draggedProfileWidgetId)
+      const targetIndex = current.indexOf(targetWidgetId)
+      if (currentIndex === -1 || targetIndex === -1) {
+        setDraggedProfileWidgetId(null)
+        setDragOverProfileWidgetId(null)
+        return current
       }
-      return today
+
+      const updated = [...current]
+      const [moved] = updated.splice(currentIndex, 1)
+      updated.splice(targetIndex, 0, moved)
+      return updated
     })
-  }, [])
+
+    setDraggedProfileWidgetId(null)
+    setDragOverProfileWidgetId(null)
+  }
+
+  const handleProfileWidgetDragEnd = () => {
+    setDraggedProfileWidgetId(null)
+    setDragOverProfileWidgetId(null)
+  }
+
+  // Track the last date when tasks were reset
+  const [lastResetDate, setLastResetDate] = useState(() => {
+    const stored = localStorage.getItem('lastResetDate')
+    return stored || new Date().toISOString().slice(0, 10)
+  })
+
+  // Auto-reset recurring subtasks each calendar day and update week dates
+  useEffect(() => {
+    const checkAndReset = () => {
+      const today = new Date().toISOString().slice(0, 10)
+      
+      // Update week dates if we've moved to a new week
+      setCurrentWeekDates(getCurrentWeekDates())
+
+      // Reset recurring tasks if it's a new day
+      if (lastResetDate !== today) {
+        setSubtasks((current) =>
+          current.map((task) => {
+            if (!task.recurring) return task
+            // Reset if it wasn't completed today
+            if (task.lastCompletedOn !== today) {
+              return { ...task, done: false, lastCompletedOn: null }
+            }
+            return task
+          })
+        )
+
+        // Reset the mini-challenge counter at the start of each new day
+        setChallengeDate(today)
+        setChallengeCount(0)
+        
+        // Clear calendar plan items from past dates (older than 7 days)
+        setCalendarPlan((current) => {
+          const sevenDaysAgo = new Date()
+          sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+          const cutoff = sevenDaysAgo.toISOString().slice(0, 10)
+          
+          const updated = { ...current }
+          Object.keys(updated).forEach((date) => {
+            if (date < cutoff) {
+              delete updated[date]
+            }
+          })
+          return updated
+        })
+
+        setLastResetDate(today)
+        localStorage.setItem('lastResetDate', today)
+      }
+    }
+
+    // Check immediately
+    checkAndReset()
+
+    // Check every minute to catch day changes
+    const interval = setInterval(checkAndReset, 60000)
+
+    return () => clearInterval(interval)
+  }, [lastResetDate])
   // Profile editing state
   const [profileNameInput, setProfileNameInput] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
@@ -207,6 +403,15 @@ function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-font', fontStyle)
   }, [fontStyle])
+
+  // Rotate hero background images every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentHeroImage((prev) => (prev + 1) % heroImages.length)
+    }, 10000) // Change every 10 seconds (10000ms)
+
+    return () => clearInterval(interval)
+  }, [heroImages.length])
 
   // Update background phase (morning / afternoon / evening) over time
   useEffect(() => {
@@ -449,6 +654,9 @@ function App() {
     ])
     setNewSubtaskLabel('')
     setNewSubtaskRating(3)
+    setNewSubtaskPriority('medium')
+    setSelectedSubtaskEmoji('⭐')
+    setShowEmojiPicker(false)
   }
 
   // Decide which subtasks to show based on the current filters and search.
@@ -543,15 +751,28 @@ function App() {
       return
     }
 
+    const newGoalId = crypto.randomUUID()
     setExtraGoals((current) => [
       ...current,
       {
-        id: crypto.randomUUID(),
+        id: newGoalId,
         title: goalModal.title.trim(),
         saved: Math.min(savedValue, targetValue),
         target: targetValue,
       },
     ])
+
+    // Add the new goal to widget order if custom-goals is already in the order
+    setWidgetOrder((current) => {
+      if (current.includes('custom-goals')) {
+        // Insert the new goal ID right after 'custom-goals'
+        const index = current.indexOf('custom-goals')
+        const updated = [...current]
+        updated.splice(index + 1, 0, newGoalId)
+        return updated
+      }
+      return current
+    })
 
     closeGoalModal()
   }
@@ -867,62 +1088,6 @@ function App() {
         <div className="home">
           {/* Slim top links row for quick actions */}
           <div className="home-top-links">
-            <button
-              type="button"
-              className="link-btn small"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            >
-              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            </button>
-            <div className="accent-picker">
-              <button
-                type="button"
-                className={`accent-dot ${
-                  accentTheme === 'default' ? 'active' : ''
-                }`}
-                onClick={() => setAccentTheme('default')}
-                aria-label="Purple theme"
-              />
-              <button
-                type="button"
-                className={`accent-dot ${
-                  accentTheme === 'sunset' ? 'active' : ''
-                } sunset`}
-                onClick={() => setAccentTheme('sunset')}
-                aria-label="Sunset theme"
-              />
-              <button
-                type="button"
-                className={`accent-dot ${
-                  accentTheme === 'forest' ? 'active' : ''
-                } forest`}
-                onClick={() => setAccentTheme('forest')}
-                aria-label="Forest theme"
-              />
-            </div>
-            <div className="font-picker">
-              <button
-                type="button"
-                className={`font-pill ${fontStyle === 'default' ? 'active' : ''}`}
-                onClick={() => setFontStyle('default')}
-              >
-                Clean
-              </button>
-              <button
-                type="button"
-                className={`font-pill ${fontStyle === 'rounded' ? 'active' : ''}`}
-                onClick={() => setFontStyle('rounded')}
-              >
-                Soft
-              </button>
-              <button
-                type="button"
-                className={`font-pill ${fontStyle === 'mono' ? 'active' : ''}`}
-                onClick={() => setFontStyle('mono')}
-              >
-                Code
-              </button>
-            </div>
             <button type="button" className="link-btn">
               Help
             </button>
@@ -952,8 +1117,39 @@ function App() {
         </button>
           </div>
 
+          {/* Weather Widget - Top Right Corner */}
+          {activePage === 'home' && (
+            <div style={{
+              position: 'fixed',
+              top: '20px',
+              right: '20px',
+              zIndex: 1000,
+              maxWidth: '320px',
+              width: '100%',
+            }}>
+              <section
+                className="home-card weather-widget"
+                style={{
+                  margin: 0,
+                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                }}
+              >
+                <WeatherWidget />
+              </section>
+            </div>
+          )}
+
           {/* Hero area with title */}
-          <header className="home-hero">
+          <header 
+            className="home-hero hero-image-rotation"
+            style={{
+              backgroundImage: `linear-gradient(rgba(43, 10, 78, 0.7), rgba(43, 10, 78, 0.7)), url(${heroImages[currentHeroImage]})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+              transition: 'background-image 1s ease-in-out'
+            }}
+          >
             <div className="home-title">
               <p className="section-label">Welcome back</p>
               <h1>Daily Focus Dashboard</h1>
@@ -965,39 +1161,27 @@ function App() {
 
           {activePage === 'home' && (
             <>
-              {/* Monthly task card */}
-              <section className="home-card">
-                <p className="section-label">Monthly Task</p>
-                <h2>Save up for a car</h2>
-                <p className="subtext">
-                  Stay consistent and keep adding to your goal.
-                </p>
-
-                <div className="progress-bar">
-                  <div
-                    className="progress-fill"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-                <p className="progress-label">
-                  ${taskProgress.saved.toLocaleString()} / $
-                  {taskProgress.target.toLocaleString()}
-                </p>
-                <button
-                  type="button"
-                  className="ghost-btn inline"
-                  onClick={() => openProgressModal('home')}
-                >
-                  Adjust progress
-                </button>
-              </section>
-
-              {/* Mini-challenge card */}
-              <section
-                className={`home-card mini-challenge-card ${
-                  challengeCount >= challengeTarget ? 'completed' : 'active'
-                }`}
-              >
+              {/* Render widgets in the specified order */}
+              {widgetOrder.map((widgetId) => {
+                if (widgetId === 'mini-challenge') {
+                  return (
+                    <section
+                      key="mini-challenge"
+                      className={`home-card mini-challenge-card draggable-widget ${
+                        challengeCount >= challengeTarget ? 'completed' : 'active'
+                      } ${draggedWidgetId === 'mini-challenge' ? 'dragging' : ''} ${
+                        dragOverWidgetId === 'mini-challenge' ? 'drag-over' : ''
+                      }`}
+                      draggable
+                      onDragStart={() => handleWidgetDragStart('mini-challenge')}
+                      onDragOver={(e) => handleWidgetDragOver(e, 'mini-challenge')}
+                      onDragLeave={handleWidgetDragLeave}
+                      onDrop={() => handleWidgetDrop('mini-challenge')}
+                      onDragEnd={handleWidgetDragEnd}
+                    >
+                      <div className="widget-drag-handle" title="Drag to reorder">
+                        ⋮⋮
+                      </div>
                 <p className="section-label">Mini challenge</p>
                 <h2>Complete {challengeTarget} subtasks today</h2>
                 <p className="subtext">
@@ -1018,25 +1202,63 @@ function App() {
                   {Math.min(challengeCount, challengeTarget)} / {challengeTarget}{' '}
                   done today
                 </p>
-              </section>
+                    </section>
+                  )
+                }
 
-              {suggestedTasks.length > 0 && (
-                <section className="home-card subtasks-card">
-                  <p className="section-label">Suggested For You</p>
-                  <div className="subtasks-list">
-                    {suggestedTasks.map((task) => (
-                      <div key={task} className="subtask-item">
-                        <span className="emoji">💡</span>
-                        <span className="subtask-text">{task}</span>
+                if (widgetId === 'suggested' && suggestedTasks.length > 0) {
+                  return (
+                    <section
+                      key="suggested"
+                      className={`home-card subtasks-card draggable-widget ${
+                        draggedWidgetId === 'suggested' ? 'dragging' : ''
+                      } ${dragOverWidgetId === 'suggested' ? 'drag-over' : ''}`}
+                      draggable
+                      onDragStart={() => handleWidgetDragStart('suggested')}
+                      onDragOver={(e) => handleWidgetDragOver(e, 'suggested')}
+                      onDragLeave={handleWidgetDragLeave}
+                      onDrop={() => handleWidgetDrop('suggested')}
+                      onDragEnd={handleWidgetDragEnd}
+                    >
+                      <div className="widget-drag-handle" title="Drag to reorder">
+                        ⋮⋮
                       </div>
-                    ))}
-                  </div>
-                </section>
-              )}
+                      <p className="section-label">Suggested For You</p>
+                      <div className="subtasks-list">
+                        {suggestedTasks.map((task) => (
+                          <div key={task} className="subtask-item">
+                            <span className="emoji">💡</span>
+                            <span className="subtask-text">{task}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )
+                }
 
-              {/* Daily subtasks with simple priority tags and filters */}
-              <section className="home-card subtasks-card">
-                <p className="section-label">Daily Subtasks</p>
+                if (widgetId === 'subtasks') {
+                  return (
+                    <section
+                      key="subtasks"
+                      className={`home-card subtasks-card draggable-widget ${
+                        draggedWidgetId === 'subtasks' ? 'dragging' : ''
+                      } ${dragOverWidgetId === 'subtasks' ? 'drag-over' : ''}`}
+                      draggable
+                      onDragStart={() => handleWidgetDragStart('subtasks')}
+                      onDragOver={(e) => handleWidgetDragOver(e, 'subtasks')}
+                      onDragLeave={handleWidgetDragLeave}
+                      onDrop={() => handleWidgetDrop('subtasks')}
+                      onDragEnd={handleWidgetDragEnd}
+                    >
+                      <div className="widget-drag-handle" title="Drag to reorder">
+                        ⋮⋮
+                      </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px', gap: '16px' }}>
+                  <p className="section-label" style={{ margin: 0, flex: 1 }}>Daily Subtasks</p>
+                  <div style={{ flexShrink: 0 }}>
+                    <PomodoroTimer />
+                  </div>
+                </div>
 
                 <button
                   type="button"
@@ -1147,63 +1369,110 @@ function App() {
                 </div>
 
                 <form className="add-subtask" onSubmit={handleSubtaskAdd}>
-                  <input
-                    type="text"
-                    placeholder="Add a new subtask..."
-                    value={newSubtaskLabel}
-                    onChange={(event) => setNewSubtaskLabel(event.target.value)}
-                  />
-                  <select
-                    className="priority-select"
-                    value={newSubtaskPriority}
-                    onChange={(event) => setNewSubtaskPriority(event.target.value)}
-                  >
-                    <option value="high">High priority</option>
-                    <option value="medium">Medium priority</option>
-                    <option value="low">Low priority</option>
-                  </select>
-                  <select
-                    className="priority-select"
-                    value={newSubtaskRating}
-                    onChange={(event) =>
-                      setNewSubtaskRating(Number(event.target.value))
-                    }
-                  >
-                    <option value={5}>5★</option>
-                    <option value={4}>4★</option>
-                    <option value={3}>3★</option>
-                    <option value={2}>2★</option>
-                    <option value={1}>1★</option>
-                  </select>
+                  <div className="add-subtask-row">
+                    <input
+                      type="text"
+                      placeholder="Add a new subtask..."
+                      value={newSubtaskLabel}
+                      onChange={(event) => setNewSubtaskLabel(event.target.value)}
+                      onFocus={() => setShowEmojiPicker(true)}
+                    />
+                    <button
+                      type="button"
+                      className="emoji-toggle-btn"
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      aria-label="Toggle emoji picker"
+                    >
+                      {selectedSubtaskEmoji}
+                    </button>
+                  </div>
+                  
+                  {showEmojiPicker && (
+                    <div className="emoji-picker-container">
+                      <div className="emoji-picker">
+                        {subtaskEmojis.map((emo) => (
+                          <button
+                            key={emo}
+                            type="button"
+                            className={`emoji-choice ${
+                              selectedSubtaskEmoji === emo ? 'selected' : ''
+                            }`}
+                            onClick={() => {
+                              setSelectedSubtaskEmoji(emo)
+                              setShowEmojiPicker(false)
+                            }}
+                          >
+                            <span>{emo}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="subtask-options-row">
+                    <div className="priority-select-wrapper">
+                      <label className="option-label">Priority</label>
+                      <select
+                        className="priority-select enhanced"
+                        value={newSubtaskPriority}
+                        onChange={(event) => setNewSubtaskPriority(event.target.value)}
+                      >
+                        <option value="high">🔥 High</option>
+                        <option value="medium">⚡ Medium</option>
+                        <option value="low">💤 Low</option>
+                      </select>
+                    </div>
+                    <div className="rating-select-wrapper">
+                      <label className="option-label">Importance</label>
+                      <select
+                        className="priority-select enhanced"
+                        value={newSubtaskRating}
+                        onChange={(event) =>
+                          setNewSubtaskRating(Number(event.target.value))
+                        }
+                      >
+                        <option value={5}>⭐⭐⭐⭐⭐ Critical</option>
+                        <option value={4}>⭐⭐⭐⭐ Important</option>
+                        <option value={3}>⭐⭐⭐ Moderate</option>
+                        <option value={2}>⭐⭐ Low</option>
+                        <option value={1}>⭐ Minimal</option>
+                      </select>
+                    </div>
+                  </div>
+                  
                   <button type="submit" className="ghost-btn inline">
                     Add subtask
                   </button>
                 </form>
+                    </section>
+                  )
+                }
 
-                <div className="emoji-picker">
-                  {subtaskEmojis.map((emo) => (
-                    <button
-                      key={emo}
-                      type="button"
-                      className={`emoji-choice ${
-                        selectedSubtaskEmoji === emo ? 'selected' : ''
-                      }`}
-                      onClick={() => setSelectedSubtaskEmoji(emo)}
-                    >
-                      <span>{emo}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              {extraGoals.map((goal) => {
+                if (widgetId === 'custom-goals') {
+                  return (
+                    <div key="custom-goals">
+                      {extraGoals.map((goal) => {
                 const percent = Math.min(
                   Math.round((goal.saved / goal.target) * 100),
                   100
                 )
-                return (
-                  <section key={goal.id} className="home-card">
-                    <p className="section-label">Custom Goal</p>
+                        return (
+                          <section
+                            key={goal.id}
+                            className={`home-card draggable-widget ${
+                              draggedWidgetId === goal.id ? 'dragging' : ''
+                            } ${dragOverWidgetId === goal.id ? 'drag-over' : ''}`}
+                            draggable
+                            onDragStart={() => handleWidgetDragStart(goal.id)}
+                            onDragOver={(e) => handleWidgetDragOver(e, goal.id)}
+                            onDragLeave={handleWidgetDragLeave}
+                            onDrop={() => handleWidgetDrop(goal.id)}
+                            onDragEnd={handleWidgetDragEnd}
+                          >
+                            <div className="widget-drag-handle" title="Drag to reorder">
+                              ⋮⋮
+                            </div>
+                            <p className="section-label">Custom Goal</p>
                     <h2>{goal.title}</h2>
                     <div className="progress-bar">
                       <div
@@ -1215,19 +1484,29 @@ function App() {
                       ${goal.saved.toLocaleString()} / $
                       {goal.target.toLocaleString()}
                     </p>
-                    <button
-                      type="button"
-                      className="ghost-btn inline"
-                      onClick={() =>
-                        setExtraGoals((current) =>
-                          current.filter((g) => g.id !== goal.id)
-                        )
-                      }
-                    >
-                      Remove goal
-                    </button>
-                  </section>
-                )
+                          <button
+                            type="button"
+                            className="ghost-btn inline"
+                            onClick={() => {
+                              setExtraGoals((current) =>
+                                current.filter((g) => g.id !== goal.id)
+                              )
+                              // Remove from widget order
+                              setWidgetOrder((current) =>
+                                current.filter((id) => id !== goal.id)
+                              )
+                            }}
+                          >
+                            Remove goal
+                          </button>
+                        </section>
+                      )
+                    })}
+                    </div>
+                  )
+                }
+
+                return null
               })}
             </>
           )}
@@ -1235,15 +1514,41 @@ function App() {
           {activePage === 'profile' && (
             <>
               <div className="profile-layout">
-                <section className="home-card profile-card">
+              {/* Render profile widgets in the specified order */}
+              {profileWidgetOrder.map((widgetId) => {
+                if (widgetId === 'profile') {
+                  return (
+                    <div key="profile">
+                      <section
+                        className={`home-card profile-card draggable-widget ${
+                          draggedProfileWidgetId === 'profile' ? 'dragging' : ''
+                        } ${dragOverProfileWidgetId === 'profile' ? 'drag-over' : ''}`}
+                        draggable
+                        onDragStart={() => handleProfileWidgetDragStart('profile')}
+                        onDragOver={(e) => handleProfileWidgetDragOver(e, 'profile')}
+                        onDragLeave={handleProfileWidgetDragLeave}
+                        onDrop={() => handleProfileWidgetDrop('profile')}
+                        onDragEnd={handleProfileWidgetDragEnd}
+                      >
+                        <div className="widget-drag-handle" title="Drag to reorder">
+                          ⋮⋮
+                        </div>
                 <p className="section-label">Your Profile</p>
                 <div className="profile-header">
                   <div className="profile-avatar">
-                    <span>
-                      {currentUser?.avatar ||
-                        currentUser?.username?.[0]?.toUpperCase() ||
-                        '🙂'}
-                    </span>
+                    {currentUser?.avatar && currentUser.avatar.startsWith('http') ? (
+                      <img
+                        src={currentUser.avatar}
+                        alt="Profile"
+                        className="profile-avatar-image"
+                      />
+                    ) : (
+                      <span>
+                        {currentUser?.avatar ||
+                          currentUser?.username?.[0]?.toUpperCase() ||
+                          '🙂'}
+                      </span>
+                    )}
                   </div>
                   <div className="profile-header-text">
                     <h2>{currentUser?.username || 'Your name'}</h2>
@@ -1280,6 +1585,149 @@ function App() {
 
                 <div className="avatar-picker">
                   <p className="section-label">Choose an avatar</p>
+                  
+                  {/* Image upload option */}
+                  <div className="avatar-upload-section">
+                    <label className="avatar-upload-label">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        style={{ display: 'none' }}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          if (!file) return
+
+                          if (!currentUser?.email) {
+                            setUploadError('Please log in again.')
+                            return
+                          }
+
+                          setUploadingImage(true)
+                          setUploadError('')
+
+                          try {
+                            // Upload to Cloudinary via backend
+                            const formData = new FormData()
+                            formData.append('image', file)
+
+                            const uploadResponse = await fetch(
+                              'http://localhost:3000/upload/image',
+                              {
+                                method: 'POST',
+                                body: formData,
+                              }
+                            )
+
+                            if (!uploadResponse.ok) {
+                              let errorMessage = 'Upload failed'
+                              try {
+                                const errorData = await uploadResponse.json()
+                                errorMessage = errorData.message || errorData.detail || errorMessage
+                              } catch (e) {
+                                errorMessage = `Server error: ${uploadResponse.status} ${uploadResponse.statusText}`
+                              }
+                              throw new Error(errorMessage)
+                            }
+
+                            const uploadData = await uploadResponse.json()
+                            const imageUrl = uploadData.url
+
+                            // Update profile with the image URL
+                            const profileResponse = await fetch(
+                              'http://localhost:3000/auth/profile',
+                              {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  email: currentUser.email,
+                                  avatar: imageUrl,
+                                }),
+                              }
+                            )
+
+                            if (!profileResponse.ok) {
+                              throw new Error('Could not update profile')
+                            }
+
+                            const profileData = await profileResponse.json()
+                            setCurrentUser((prev) => ({
+                              ...(prev || {}),
+                              ...profileData.user,
+                            }))
+                            setProfileMessage('Profile picture updated!')
+                            setUploadError('')
+                          } catch (error) {
+                            setUploadError(error.message || 'Failed to upload image')
+                            setProfileMessage('')
+                          } finally {
+                            setUploadingImage(false)
+                            // Reset input
+                            e.target.value = ''
+                          }
+                        }}
+                        disabled={uploadingImage}
+                      />
+                      <div className="avatar-upload-button">
+                        {uploadingImage ? (
+                          <span>Uploading...</span>
+                        ) : (
+                          <>
+                            <span>📷</span>
+                            <span>Upload Photo</span>
+                          </>
+                        )}
+                      </div>
+                    </label>
+                    {uploadError && (
+                      <p className="error" style={{ fontSize: '0.85rem', marginTop: '8px' }}>
+                        {uploadError}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Display uploaded image if exists */}
+                  {currentUser?.avatar && currentUser.avatar.startsWith('http') && (
+                    <div className="avatar-uploaded-preview">
+                      <img
+                        src={currentUser.avatar}
+                        alt="Profile"
+                        className="avatar-uploaded-image"
+                      />
+                      <button
+                        type="button"
+                        className="avatar-remove-btn"
+                        onClick={async () => {
+                          if (!currentUser?.email) return
+                          try {
+                            const response = await fetch(
+                              'http://localhost:3000/auth/profile',
+                              {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  email: currentUser.email,
+                                  avatar: null,
+                                }),
+                              }
+                            )
+                            if (response.ok) {
+                              const data = await response.json()
+                              setCurrentUser((prev) => ({
+                                ...(prev || {}),
+                                ...data.user,
+                              }))
+                              setProfileMessage('Avatar removed.')
+                            }
+                          } catch {
+                            setProfileMessage('Could not remove avatar.')
+                          }
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+
                   <div className="avatar-options">
                     {avatarChoices.map((choice) => (
                       <button
@@ -1377,11 +1825,113 @@ function App() {
                     </div>
                   )}
                 </div>
-                </section>
 
-                <div className="profile-right">
-                  {/* Compact drag-to-calendar planner shown beside the profile */}
-                  <section className="home-card calendar-card">
+                {/* Customizations section - foldable */}
+                <hr className="profile-divider" />
+                <div className="customizations-section">
+                  <button
+                    type="button"
+                    className="customizations-toggle"
+                    onClick={() => setShowCustomizations(!showCustomizations)}
+                  >
+                    <span className="section-label">Customizations</span>
+                    <span className="toggle-icon">{showCustomizations ? '▼' : '▶'}</span>
+                  </button>
+                  
+                  {showCustomizations && (
+                    <div className="customizations-content">
+                      <div className="customization-group">
+                        <label className="customization-label">Theme</label>
+                        <button
+                          type="button"
+                          className="link-btn small"
+                          onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                        >
+                          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                        </button>
+                      </div>
+
+                      <div className="customization-group">
+                        <label className="customization-label">Color Theme</label>
+                        <div className="accent-picker">
+                          <button
+                            type="button"
+                            className={`accent-dot ${
+                              accentTheme === 'default' ? 'active' : ''
+                            }`}
+                            onClick={() => setAccentTheme('default')}
+                            aria-label="Purple theme"
+                          />
+                          <button
+                            type="button"
+                            className={`accent-dot ${
+                              accentTheme === 'sunset' ? 'active' : ''
+                            } sunset`}
+                            onClick={() => setAccentTheme('sunset')}
+                            aria-label="Sunset theme"
+                          />
+                          <button
+                            type="button"
+                            className={`accent-dot ${
+                              accentTheme === 'forest' ? 'active' : ''
+                            } forest`}
+                            onClick={() => setAccentTheme('forest')}
+                            aria-label="Forest theme"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="customization-group">
+                        <label className="customization-label">Font Style</label>
+                        <div className="font-picker">
+                          <button
+                            type="button"
+                            className={`font-pill ${fontStyle === 'default' ? 'active' : ''}`}
+                            onClick={() => setFontStyle('default')}
+                          >
+                            Clean
+                          </button>
+                          <button
+                            type="button"
+                            className={`font-pill ${fontStyle === 'rounded' ? 'active' : ''}`}
+                            onClick={() => setFontStyle('rounded')}
+                          >
+                            Soft
+                          </button>
+                          <button
+                            type="button"
+                            className={`font-pill ${fontStyle === 'mono' ? 'active' : ''}`}
+                            onClick={() => setFontStyle('mono')}
+                          >
+                            Code
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                      </section>
+                    </div>
+                  )
+                }
+
+                if (widgetId === 'calendar') {
+                  return (
+                    <section
+                      key="calendar"
+                        className={`home-card calendar-card draggable-widget ${
+                          draggedProfileWidgetId === 'calendar' ? 'dragging' : ''
+                        } ${dragOverProfileWidgetId === 'calendar' ? 'drag-over' : ''}`}
+                        draggable
+                        onDragStart={() => handleProfileWidgetDragStart('calendar')}
+                        onDragOver={(e) => handleProfileWidgetDragOver(e, 'calendar')}
+                        onDragLeave={handleProfileWidgetDragLeave}
+                        onDrop={() => handleProfileWidgetDrop('calendar')}
+                        onDragEnd={handleProfileWidgetDragEnd}
+                      >
+                        <div className="widget-drag-handle" title="Drag to reorder">
+                          ⋮⋮
+                        </div>
                     <div className="card-header-row">
                       <p className="section-label">Plan in Calendar</p>
                     </div>
@@ -1415,49 +1965,70 @@ function App() {
                       </div>
 
                       <div className="calendar-days">
-                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(
-                          (label, index) => (
-                            <div
-                              key={label}
-                              className="calendar-day"
-                              onDragOver={(event) => event.preventDefault()}
-                              onDrop={() => {
-                                if (!draggedForCalendar) return
-                                setCalendarPlan((current) => ({
-                                  ...current,
-                                  [index]: [
-                                    ...current[index],
-                                    {
-                                      id: `${draggedForCalendar.id}-${Date.now()}`,
-                                      label: draggedForCalendar.label,
-                                      emoji: draggedForCalendar.emoji,
-                                    },
-                                  ],
-                                }))
-                                setDraggedForCalendar(null)
-                              }}
-                            >
-                              <p className="calendar-day-label">{label}</p>
-                              <div className="calendar-day-body">
-                                {calendarPlan[index].map((item) => (
-                                  <div key={item.id} className="calendar-chip small">
-                                    <span className="calendar-chip-emoji">
-                                      {item.emoji}
-                                    </span>
-                                    <span className="calendar-chip-text">
-                                      {item.label}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
+                        {currentWeekDates.map((dayInfo) => (
+                          <div
+                            key={dayInfo.date}
+                            className={`calendar-day ${dayInfo.isToday ? 'today' : ''}`}
+                            onDragOver={(event) => event.preventDefault()}
+                            onDrop={() => {
+                              if (!draggedForCalendar) return
+                              setCalendarPlan((current) => ({
+                                ...current,
+                                [dayInfo.date]: [
+                                  ...(current[dayInfo.date] || []),
+                                  {
+                                    id: `${draggedForCalendar.id}-${Date.now()}`,
+                                    label: draggedForCalendar.label,
+                                    emoji: draggedForCalendar.emoji,
+                                  },
+                                ],
+                              }))
+                              setDraggedForCalendar(null)
+                            }}
+                          >
+                            <p className="calendar-day-label">
+                              {dayInfo.dayName}
+                              <span className="calendar-date">
+                                {dayInfo.dayNumber} {dayInfo.month}
+                              </span>
+                            </p>
+                            <div className="calendar-day-body">
+                              {(calendarPlan[dayInfo.date] || []).map((item) => (
+                                <div key={item.id} className="calendar-chip small">
+                                  <span className="calendar-chip-emoji">
+                                    {item.emoji}
+                                  </span>
+                                  <span className="calendar-chip-text">
+                                    {item.label}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
-                          )
-                        )}
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  </section>
+                      </section>
+                  )
+                }
 
-                  <section className="home-card completed-card leaderboard-card">
+                if (widgetId === 'leaderboard') {
+                  return (
+                    <section
+                      key="leaderboard"
+                      className={`home-card completed-card leaderboard-card draggable-widget profile-widget ${
+                        draggedProfileWidgetId === 'leaderboard' ? 'dragging' : ''
+                      } ${dragOverProfileWidgetId === 'leaderboard' ? 'drag-over' : ''}`}
+                      draggable
+                      onDragStart={() => handleProfileWidgetDragStart('leaderboard')}
+                      onDragOver={(e) => handleProfileWidgetDragOver(e, 'leaderboard')}
+                      onDragLeave={handleProfileWidgetDragLeave}
+                      onDrop={() => handleProfileWidgetDrop('leaderboard')}
+                      onDragEnd={handleProfileWidgetDragEnd}
+                    >
+                      <div className="widget-drag-handle" title="Drag to reorder">
+                        ⋮⋮
+                      </div>
                     <div className="card-header-row">
                       <p className="section-label">Your Leaderboard</p>
                       <button
@@ -1487,11 +2058,27 @@ function App() {
                         ))}
                       </div>
                     )}
-                  </section>
-                </div>
-              </div>
+                    </section>
+                  )
+                }
 
-              <section className="home-card completed-card">
+                if (widgetId === 'completed') {
+                  return (
+                    <section
+                      key="completed"
+                      className={`home-card completed-card draggable-widget profile-widget ${
+                        draggedProfileWidgetId === 'completed' ? 'dragging' : ''
+                      } ${dragOverProfileWidgetId === 'completed' ? 'drag-over' : ''}`}
+                      draggable
+                      onDragStart={() => handleProfileWidgetDragStart('completed')}
+                      onDragOver={(e) => handleProfileWidgetDragOver(e, 'completed')}
+                      onDragLeave={handleProfileWidgetDragLeave}
+                      onDrop={() => handleProfileWidgetDrop('completed')}
+                      onDragEnd={handleProfileWidgetDragEnd}
+                    >
+                      <div className="widget-drag-handle" title="Drag to reorder">
+                        ⋮⋮
+                      </div>
                 <div className="card-header-row">
                   <p className="section-label">Completed Tasks</p>
                   <button
@@ -1516,8 +2103,13 @@ function App() {
                     ))}
                   </div>
                 )}
-              </section>
+                    </section>
+                  )
+                }
 
+                return null
+              })}
+              </div>
             </>
           )}
         </div>
@@ -1640,6 +2232,18 @@ function App() {
         >
           +
         </button>
+      )}
+
+      {/* Admin Panel - Only visible to admin users */}
+      {isLoggedIn && currentUser && (() => {
+        const isAdmin = currentUser.isAdmin === true || currentUser.isAdmin === 'true'
+        console.log('Admin check:', { isLoggedIn, hasUser: !!currentUser, isAdmin, user: currentUser }) // Debug
+        return isAdmin
+      })() && (
+        <AdminPanel 
+          currentUser={currentUser} 
+          onImagesUpdate={handleImagesUpdate}
+        />
       )}
     </div>
   )
